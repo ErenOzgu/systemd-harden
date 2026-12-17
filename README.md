@@ -48,7 +48,7 @@ and run `systemctl daemon-reload && systemctl restart NAME.service`.
 ## What it prints
 
 This is a real run, not a mock-up: the output of the command above in the `wheel` job of the CI run for commit
-[`ce10f6f`](https://github.com/ErenOzgu/systemd-harden/actions/runs/39112204026), on a GitHub Ubuntu 24.04 runner with
+[`df7aeeb`](https://github.com/ErenOzgu/systemd-harden/actions/runs/49988367560), on a GitHub Ubuntu 24.04 runner with
 systemd 255, copied byte for byte into `examples/demo/real-run/` (a test compares this page with those files). The
 summary goes to stderr:
 
@@ -83,9 +83,11 @@ sdh-demo.service on systemd 255
   accepted  IPAddressDeny            IPAddressDeny=any IPAddressAllow=localhost
   accepted  KeyringMode              KeyringMode=private
   accepted  UMask                    UMask=0077
-  rejected  ProtectSystem            ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2570'
+  rejected  ProtectSystem            ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2805'
                                      likely: the service wrote to a path that is now read-only (ReadWritePaths= or StateDirectory= would allow it)
   rejected  ProtectHome              ProtectHome=yes: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
+                                     likely: a path the service needs is no longer visible (ProtectHome=, PrivateTmp=, PrivateDevices=, ProtectProc= hide paths)
+  rejected  ProtectHome              ProtectHome=tmpfs: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
                                      likely: a path the service needs is no longer visible (ProtectHome=, PrivateTmp=, PrivateDevices=, ProtectProc= hide paths)
   rejected  RestrictAddressFamilies  RestrictAddressFamilies=AF_UNIX: the service is failed/failed (result exit-code, exit status 1) 0.5 s after the start
                                      likely: the service opened a socket family that RestrictAddressFamilies forbids
@@ -94,7 +96,7 @@ sdh-demo.service on systemd 255
 
 27 of 28 directives kept.
 Exposure level by systemd-analyze security (lower is better): 9.6 before, 1.4 with the drop-in.
-The service was restarted 35 times and is back as it was.
+The service was restarted 36 times and is back as it was.
 ```
 
 Four settings were turned down to a weaker variant or dropped, each for a reason the service itself printed. The
@@ -102,15 +104,16 @@ file it wrote, which is yours to review and install:
 
 <!-- include:examples/demo/real-run/hardening.conf -->
 ```ini
-# Written by systemd-harden 0.1.0 for sdh-demo.service (systemd 255).
+# Written by systemd-harden 0.2.0 for sdh-demo.service (systemd 255).
 # Every directive below was applied to the running service, which was restarted and then passed its
 # health check. Nothing here is a promise about code paths the health check does not exercise.
 # Install it as /etc/systemd/system/sdh-demo.service.d/10-hardening.conf and run:
 #   systemctl daemon-reload && systemctl restart sdh-demo.service
 #
 # Tried and not used:
-#   ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2570'
+#   ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2805'
 #   ProtectHome=yes: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
+#   ProtectHome=tmpfs: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
 #   RestrictAddressFamilies=AF_UNIX: the service is failed/failed (result exit-code, exit status 1) 0.5 s after the start
 #   PrivateNetwork=yes: the health check failed (exit status 2): cannot reach the service: [Errno 111] Connection refused
 [Service]
