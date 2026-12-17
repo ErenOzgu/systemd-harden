@@ -48,7 +48,7 @@ and run `systemctl daemon-reload && systemctl restart NAME.service`.
 ## What it prints
 
 This is a real run, not a mock-up: the output of the command above in the `wheel` job of the CI run for commit
-[`ce10f6f`](https://github.com/ErenOzgu/systemd-harden/actions/runs/39112204026), on a GitHub Ubuntu 24.04 runner with
+[`df7aeeb`](https://github.com/ErenOzgu/systemd-harden/actions/runs/49988367560), on a GitHub Ubuntu 24.04 runner with
 systemd 255, copied byte for byte into `examples/demo/real-run/` (a test compares this page with those files). The
 summary goes to stderr:
 
@@ -83,9 +83,11 @@ sdh-demo.service on systemd 255
   accepted  IPAddressDeny            IPAddressDeny=any IPAddressAllow=localhost
   accepted  KeyringMode              KeyringMode=private
   accepted  UMask                    UMask=0077
-  rejected  ProtectSystem            ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2570'
+  rejected  ProtectSystem            ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2805'
                                      likely: the service wrote to a path that is now read-only (ReadWritePaths= or StateDirectory= would allow it)
   rejected  ProtectHome              ProtectHome=yes: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
+                                     likely: a path the service needs is no longer visible (ProtectHome=, PrivateTmp=, PrivateDevices=, ProtectProc= hide paths)
+  rejected  ProtectHome              ProtectHome=tmpfs: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
                                      likely: a path the service needs is no longer visible (ProtectHome=, PrivateTmp=, PrivateDevices=, ProtectProc= hide paths)
   rejected  RestrictAddressFamilies  RestrictAddressFamilies=AF_UNIX: the service is failed/failed (result exit-code, exit status 1) 0.5 s after the start
                                      likely: the service opened a socket family that RestrictAddressFamilies forbids
@@ -94,7 +96,7 @@ sdh-demo.service on systemd 255
 
 27 of 28 directives kept.
 Exposure level by systemd-analyze security (lower is better): 9.6 before, 1.4 with the drop-in.
-The service was restarted 35 times and is back as it was.
+The service was restarted 36 times and is back as it was.
 ```
 
 Four settings were turned down to a weaker variant or dropped, each for a reason the service itself printed. The
@@ -102,15 +104,16 @@ file it wrote, which is yours to review and install:
 
 <!-- include:examples/demo/real-run/hardening.conf -->
 ```ini
-# Written by systemd-harden 0.1.0 for sdh-demo.service (systemd 255).
+# Written by systemd-harden 0.2.0 for sdh-demo.service (systemd 255).
 # Every directive below was applied to the running service, which was restarted and then passed its
 # health check. Nothing here is a promise about code paths the health check does not exercise.
 # Install it as /etc/systemd/system/sdh-demo.service.d/10-hardening.conf and run:
 #   systemctl daemon-reload && systemctl restart sdh-demo.service
 #
 # Tried and not used:
-#   ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2570'
+#   ProtectSystem=strict: the health check failed (exit status 1): fail tmp: OSError: [Errno 30] Read-only file system: '/tmp/sdh-demo-2805'
 #   ProtectHome=yes: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
+#   ProtectHome=tmpfs: the health check failed (exit status 1): fail home: FileNotFoundError: [Errno 2] No such file or directory: '/home/sdh-demo/data'
 #   RestrictAddressFamilies=AF_UNIX: the service is failed/failed (result exit-code, exit status 1) 0.5 s after the start
 #   PrivateNetwork=yes: the health check failed (exit status 2): cannot reach the service: [Errno 111] Connection refused
 [Service]
@@ -155,7 +158,7 @@ directives, and the demo's health check is what decides what "works" means here,
    follows would mean anything, and the probe stops (exit status 4) and says why.
 2. **One directive at a time.** For every directive in the table below, the strongest setting is written to a drop-in,
    systemd reloads, the service restarts and must still be running after `--settle` seconds, and the health check
-   must pass. If it fails, the next weaker setting is tried (`ProtectHome=yes`, then `ProtectHome=read-only`). A
+   must pass. If it fails, the next weaker setting is tried (`ProtectHome=yes`, then `ProtectHome=tmpfs`, then `ProtectHome=read-only`). A
    directive that systemd does not know, or that another drop-in overrides, is skipped and said so rather than
    counted as a pass.
 3. **Together.** The directives that passed alone are applied together. When that works, that is the answer. When it
@@ -175,7 +178,7 @@ The directives, strongest setting first:
 | `NoNewPrivileges` | `NoNewPrivileges=yes` | The service and its children can never gain privileges through setuid binaries or file capabilities. |
 | `PrivateTmp` | `PrivateTmp=yes` | The service gets its own /tmp and /var/tmp, invisible to others and cleaned up when it stops. |
 | `ProtectSystem` | `ProtectSystem=strict`<br>`ProtectSystem=full`<br>`ProtectSystem=yes` | The operating system's directories become read-only for the service (strict: the whole file system except /dev, /proc and /sys). |
-| `ProtectHome` | `ProtectHome=yes`<br>`ProtectHome=read-only` | /home, /root and /run/user are made inaccessible or read-only. |
+| `ProtectHome` | `ProtectHome=yes`<br>`ProtectHome=tmpfs`<br>`ProtectHome=read-only` | /home, /root and /run/user are made inaccessible (yes), replaced by empty tmpfs mounts (tmpfs) or read-only. |
 | `PrivateDevices` | `PrivateDevices=yes` | The service sees only the harmless pseudo devices (null, zero, random, ...) in /dev, not disks or hardware. |
 | `DevicePolicy` | `DevicePolicy=closed` | Access to device nodes is limited to the usual pseudo devices. |
 | `ProtectKernelTunables` | `ProtectKernelTunables=yes` | /proc/sys, /sys and similar kernel knobs are read-only. |
@@ -319,8 +322,7 @@ A change that starts using a path the drop-in has made read-only then fails the 
 - **List-valued directives are not read back.** For single-word settings it checks with `systemctl show` that the
   directive really is in effect. `SystemCallFilter`, `RestrictAddressFamilies`, `CapabilityBoundingSet` and
   `IPAddressDeny` are trusted to have been applied when the drop-in was.
-- **The directive list is fixed and finite.** Newer settings (for example `RestrictFileSystems=`, `PrivateIPC=`,
-  `ProtectHome=tmpfs`) are not in it. Directives that need systemd newer than the running one are skipped by a table
+- **The directive list is fixed and finite.** Newer settings (for example `RestrictFileSystems=` and `PrivateIPC=`) are not in it. Directives that need systemd newer than the running one are skipped by a table
   of first versions, which was written from the documentation and not re-checked against every release.
 - **Services only.** User services, sockets, timers and containers are not handled. `Type=oneshot` works with
   `--oneshot` and was tested only in the simulation. Socket-activated services were not tried.

@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer
 
 ## Unreleased
 
+### Added
+- `ProtectHome=tmpfs` (systemd 238) as the middle candidate of `ProtectHome`, between `yes` and `read-only`: a service that
+  only needs `/home` to exist (not its contents) keeps a stronger setting than `read-only`.
+
 ## 0.2.0 - 2026-11-26
 
 ### Added

@@ -5,7 +5,7 @@ has a line for it. Each step is meant to be a few hours of work, not a rewrite.
 
 - [ ] `PrivateIPC=yes` (systemd 248) in the catalogue. The committed real-run output in `examples/demo/real-run/` has
       to be regenerated from a CI run in the same change, so that it still matches what the tool does
-- [ ] `ProtectHome=tmpfs` (systemd 238) as the middle candidate between `yes` and `read-only`, with the unit tests that
+- [x] `ProtectHome=tmpfs` (systemd 238) as the middle candidate between `yes` and `read-only`, with the unit tests that
       assume the order updated
 - [ ] Read list-valued directives back, starting with `RestrictAddressFamilies`: compare `systemctl show` with the
       drop-in on systemd 249 and 255, and say "not verified" where the output format differs
