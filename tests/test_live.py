@@ -88,6 +88,7 @@ def test_the_directives_a_service_needs_are_found_by_running_it(demo, tmp_path):
     assert code == 0 and data["final_ok"], data["final_reason"]
     # reads /home: hidden by yes, still readable read-only
     assert status(data, "ProtectHome=yes") == ["rejected"]
+    assert status(data, "ProtectHome=tmpfs") == ["rejected"]
     assert status(data, "ProtectHome=read-only") == ["accepted"]
     # writes /var/lib: read-only everywhere with strict, writable with full
     assert status(data, "ProtectSystem=strict") == ["rejected"]

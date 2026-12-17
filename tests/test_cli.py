@@ -19,7 +19,12 @@ def cli(args, fake=None, capsys=None):
 
 
 def test_probe_writes_the_drop_in_to_stdout_and_the_summary_to_stderr(capsys):
-    fake = FakeSystem(breaks={"ProtectHome=yes": Break("check", "No such file or directory")})
+    fake = FakeSystem(
+        breaks={
+            "ProtectHome=yes": Break("check", "No such file or directory"),
+            "ProtectHome=tmpfs": Break("check", "No such file or directory"),
+        }
+    )
     code, out, err, _ = cli(
         ["probe", "demo.service", "--check", CHECK, "--allow-restart", "-q"], fake, capsys
     )

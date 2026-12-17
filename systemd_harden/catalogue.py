@@ -58,8 +58,8 @@ CATALOGUE: tuple[Directive, ...] = (
     ),
     Directive(
         "ProtectHome",
-        "/home, /root and /run/user are made inaccessible or read-only.",
-        (_c(214, "ProtectHome=yes"), _c(214, "ProtectHome=read-only")),
+        "/home, /root and /run/user are made inaccessible (yes), replaced by empty tmpfs mounts (tmpfs) or read-only.",
+        (_c(214, "ProtectHome=yes"), _c(238, "ProtectHome=tmpfs"), _c(214, "ProtectHome=read-only")),
     ),
     Directive(
         "PrivateDevices",

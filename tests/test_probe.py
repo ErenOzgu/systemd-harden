@@ -67,13 +67,31 @@ def test_a_weaker_candidate_is_used_when_the_strongest_breaks_the_service():
     result = run(fake)
     t = trial(result, "ProtectHome")
     assert t.status == ACCEPTED
+    assert tried(result, "ProtectHome") == [
+        (("ProtectHome=yes",), REJECTED),
+        (("ProtectHome=tmpfs",), ACCEPTED),
+    ]
+    assert t.lines == ("ProtectHome=tmpfs",)
+    assert "ProtectHome=tmpfs" in result.lines()
+    assert "ProtectHome=yes" not in result.lines()
+
+
+def test_protect_home_falls_back_to_read_only_when_an_empty_tmpfs_breaks_the_service_too():
+    fake = FakeSystem(
+        breaks={
+            "ProtectHome=yes": Break("check", "cannot read /home/app/data: No such file or directory"),
+            "ProtectHome=tmpfs": Break("check", "cannot read /home/app/data: No such file or directory"),
+        }
+    )
+    result = run(fake)
+    t = trial(result, "ProtectHome")
+    assert t.status == ACCEPTED
     assert t.lines == ("ProtectHome=read-only",)
     assert tried(result, "ProtectHome") == [
         (("ProtectHome=yes",), REJECTED),
+        (("ProtectHome=tmpfs",), REJECTED),
         (("ProtectHome=read-only",), ACCEPTED),
     ]
-    assert "ProtectHome=read-only" in result.lines()
-    assert "ProtectHome=yes" not in result.lines()
 
 
 def test_a_directive_whose_every_candidate_breaks_the_service_is_rejected_with_the_reason_and_a_hint():

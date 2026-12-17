@@ -155,7 +155,7 @@ directives, and the demo's health check is what decides what "works" means here,
    follows would mean anything, and the probe stops (exit status 4) and says why.
 2. **One directive at a time.** For every directive in the table below, the strongest setting is written to a drop-in,
    systemd reloads, the service restarts and must still be running after `--settle` seconds, and the health check
-   must pass. If it fails, the next weaker setting is tried (`ProtectHome=yes`, then `ProtectHome=read-only`). A
+   must pass. If it fails, the next weaker setting is tried (`ProtectHome=yes`, then `ProtectHome=tmpfs`, then `ProtectHome=read-only`). A
    directive that systemd does not know, or that another drop-in overrides, is skipped and said so rather than
    counted as a pass.
 3. **Together.** The directives that passed alone are applied together. When that works, that is the answer. When it
@@ -175,7 +175,7 @@ The directives, strongest setting first:
 | `NoNewPrivileges` | `NoNewPrivileges=yes` | The service and its children can never gain privileges through setuid binaries or file capabilities. |
 | `PrivateTmp` | `PrivateTmp=yes` | The service gets its own /tmp and /var/tmp, invisible to others and cleaned up when it stops. |
 | `ProtectSystem` | `ProtectSystem=strict`<br>`ProtectSystem=full`<br>`ProtectSystem=yes` | The operating system's directories become read-only for the service (strict: the whole file system except /dev, /proc and /sys). |
-| `ProtectHome` | `ProtectHome=yes`<br>`ProtectHome=read-only` | /home, /root and /run/user are made inaccessible or read-only. |
+| `ProtectHome` | `ProtectHome=yes`<br>`ProtectHome=tmpfs`<br>`ProtectHome=read-only` | /home, /root and /run/user are made inaccessible (yes), replaced by empty tmpfs mounts (tmpfs) or read-only. |
 | `PrivateDevices` | `PrivateDevices=yes` | The service sees only the harmless pseudo devices (null, zero, random, ...) in /dev, not disks or hardware. |
 | `DevicePolicy` | `DevicePolicy=closed` | Access to device nodes is limited to the usual pseudo devices. |
 | `ProtectKernelTunables` | `ProtectKernelTunables=yes` | /proc/sys, /sys and similar kernel knobs are read-only. |
@@ -319,8 +319,7 @@ A change that starts using a path the drop-in has made read-only then fails the 
 - **List-valued directives are not read back.** For single-word settings it checks with `systemctl show` that the
   directive really is in effect. `SystemCallFilter`, `RestrictAddressFamilies`, `CapabilityBoundingSet` and
   `IPAddressDeny` are trusted to have been applied when the drop-in was.
-- **The directive list is fixed and finite.** Newer settings (for example `RestrictFileSystems=`, `PrivateIPC=`,
-  `ProtectHome=tmpfs`) are not in it. Directives that need systemd newer than the running one are skipped by a table
+- **The directive list is fixed and finite.** Newer settings (for example `RestrictFileSystems=` and `PrivateIPC=`) are not in it. Directives that need systemd newer than the running one are skipped by a table
   of first versions, which was written from the documentation and not re-checked against every release.
 - **Services only.** User services, sockets, timers and containers are not handled. `Type=oneshot` works with
   `--oneshot` and was tested only in the simulation. Socket-activated services were not tried.
